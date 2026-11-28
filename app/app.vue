@@ -60,8 +60,34 @@ function actualizarPantalla() {
   if (visible) pantalla.value = visible.id
 }
 
-onMounted(actualizarPantalla)
-onBeforeUnmount(() => audio?.close().catch(() => {}))
+const admitePantallaCompleta = ref(false)
+const pantallaCompleta = ref(false)
+const errorPantallaCompleta = ref('')
+
+function actualizarPantallaCompleta() {
+  pantallaCompleta.value = Boolean(document.fullscreenElement)
+}
+
+async function alternarPantallaCompleta() {
+  errorPantallaCompleta.value = ''
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen()
+    else await document.documentElement.requestFullscreen()
+  } catch {
+    errorPantallaCompleta.value = 'El navegador no pudo cambiar el modo de pantalla.'
+  }
+}
+
+onMounted(() => {
+  actualizarPantalla()
+  admitePantallaCompleta.value = document.fullscreenEnabled
+  actualizarPantallaCompleta()
+  document.addEventListener('fullscreenchange', actualizarPantallaCompleta)
+})
+onBeforeUnmount(() => {
+  document.removeEventListener('fullscreenchange', actualizarPantallaCompleta)
+  audio?.close().catch(() => {})
+})
 
 const maquina = ref({ clics: 0, mensaje: '' })
 function prepararAudio() {
@@ -146,6 +172,20 @@ const glosario = [
         :aria-current="pantalla === id ? 'page' : undefined"
       >{{ nombre }}</a>
     </nav>
+    <button
+      v-if="admitePantallaCompleta"
+      type="button"
+      class="fullscreen"
+      :aria-label="pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'"
+      :title="pantallaCompleta ? 'Salir de pantalla completa' : 'Pantalla completa'"
+      @click="alternarPantallaCompleta"
+    >
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path v-if="pantallaCompleta" d="M3 8h5V3m13 5h-5V3M3 16h5v5m13-5h-5v5" />
+        <path v-else d="M3 8V3h5m8 0h5v5M3 16v5h5m8 0h5v-5" />
+      </svg>
+    </button>
+    <p v-if="errorPantallaCompleta" class="fullscreen-error" role="alert">{{ errorPantallaCompleta }}</p>
   </header>
 
   <main ref="presentacion" :data-pantalla="pantalla" aria-label="Presentación" tabindex="0" @scroll.passive="actualizarPantalla" @wheel="deslizarBloque">
@@ -240,6 +280,10 @@ html,body{overflow:clip}
 body{margin:0;background:radial-gradient(ellipse at 76% 5%,#43200f88,transparent 48rem),linear-gradient(#d4824220 1px,transparent 1px),linear-gradient(90deg,#d4824220 1px,transparent 1px),var(--bg);background-size:auto,44px 44px,44px 44px;color:var(--ink);font:1rem/1.55 var(--mono)}
 a{color:inherit}
 .top{position:relative;z-index:4;display:flex;align-items:center;justify-content:space-between;gap:.65rem 2rem;flex-wrap:wrap;padding:.9rem clamp(1rem,4vw,4rem);border-bottom:1px solid var(--line);background:#100c09f5}
+.top nav{margin-inline-start:auto}
+.fullscreen{display:grid;place-items:center;padding:.35rem;color:var(--accent)}
+.fullscreen-error{position:absolute;right:1rem;top:100%;margin:0;padding:.5rem .75rem;background:var(--panel);border:1px solid var(--line)}
+@media(max-width:760px){.top nav{order:1;width:100%;margin-inline-start:0}}
 .brand{font-weight:900;text-decoration:none}.brand span,.text-link,dt{color:var(--accent)}
 nav,.actions{display:flex;gap:.65rem;flex-wrap:wrap}
 nav a{padding:.15rem .45rem;color:var(--muted);text-decoration:none}
