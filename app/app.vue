@@ -28,7 +28,7 @@ const silenciado = ref(false)
 let audio
 
 const presentacion = ref(null)
-let ultimoGesto = -Infinity
+let ultimoDeslizamiento = -Infinity
 
 function deslizarBloque(evento) {
   if (evento.ctrlKey || evento.shiftKey || !evento.deltaY || Math.abs(evento.deltaX) > Math.abs(evento.deltaY)) return
@@ -44,11 +44,9 @@ function deslizarBloque(evento) {
 
   evento.preventDefault()
   const ahora = performance.now()
-  if (ahora - ultimoGesto < 160) {
-    ultimoGesto = ahora
-    return
-  }
-  ultimoGesto = ahora
+  // Espera a que avance el bloque aunque el trackpad siga enviando eventos.
+  if (ahora - ultimoDeslizamiento < 420) return
+  ultimoDeslizamiento = ahora
   const desplazamiento = destino.getBoundingClientRect().top - contenedor.getBoundingClientRect().top
   contenedor.scrollTo({ top: contenedor.scrollTop + desplazamiento, behavior: 'smooth' })
 }
