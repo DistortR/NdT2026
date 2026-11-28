@@ -407,7 +407,7 @@ button:disabled{opacity:.65;cursor:default}
 dt{font-weight:800}dd{margin:.35rem 0 0;color:var(--muted)}
 summary{cursor:pointer;font-weight:800}
 #codigo h2,.reveal summary{text-align:center}
-.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none;font-size:clamp(1rem,min(2.35vw,3.15dvh),30px);line-height:1.38}
+.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none;font-size:clamp(1rem,min(1.7vw,2.65dvh),24px);line-height:1.38}
 .reveal code .palabra{color:#ff9a73;font-weight:800}
 .reveal code .funcion{color:#ffd184;font-style:italic;font-weight:700}
 .reveal code .cadena{color:#b7e3ad;font-style:italic}
