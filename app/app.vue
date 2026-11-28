@@ -1,15 +1,15 @@
 <script setup>
 import codigo from './celebracion.js?raw'
-import { meta, comprobar } from './celebracion.js'
+import { meta, registrarClic } from './celebracion.js'
 
 // shortcut: resalta la sintaxis del ejemplo de clase, usa un analizador si se amplía a JavaScript arbitrario.
-const partesCodigo = codigo.trim().split(/(\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b(?:export|const|function|if|return)\b|\b\d+(?:\.\d+)?\b|\b\w+(?=\()|===)/g)
+const partesCodigo = codigo.trim().split(/(\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b(?:export|const|let|function|if|return)\b|\b\d+(?:\.\d+)?\b|\b\w+(?=\()|===)/g)
   .map((texto, indice) => {
     if (indice % 2 === 0) return { texto }
     if (texto.startsWith('//')) return { texto, estilo: 'comentario' }
     if (texto.startsWith("'") || texto.startsWith('"')) return { texto, estilo: 'cadena' }
     if (/^\d/.test(texto)) return { texto, estilo: 'numero' }
-    if (/^(export|const|function|if|return)$/.test(texto)) return { texto, estilo: 'palabra' }
+    if (/^(export|const|let|function|if|return)$/.test(texto)) return { texto, estilo: 'palabra' }
     if (texto === '===') return { texto, estilo: 'operador' }
     return { texto, estilo: 'funcion' }
   })
@@ -63,8 +63,7 @@ function actualizarPantalla() {
 onMounted(actualizarPantalla)
 onBeforeUnmount(() => audio?.close().catch(() => {}))
 
-const clics = ref(0)
-const mensaje = computed(() => comprobar(clics.value))
+const maquina = ref({ clics: 0, mensaje: '' })
 function prepararAudio() {
   if (silenciado.value) return
   audio ??= new AudioContext({ latencyHint: 'interactive' })
@@ -79,11 +78,11 @@ async function anticiparAudio() {
   }
 }
 
-async function registrarClic() {
-  clics.value++
+async function alHacerClic() {
+  maquina.value = registrarClic(maquina.value.clics)
   if (silenciado.value) return
 
-  const festejo = Boolean(mensaje.value)
+  const festejo = Boolean(maquina.value.mensaje)
   try {
     const arranque = prepararAudio()
     if (arranque) await arranque
@@ -156,18 +155,18 @@ const glosario = [
         <p class="pregunta">¿Qué instrucciones le darías a una computadora para que sepa cuándo celebrar?</p>
         <a class="text-link" href="#algoritmo">Ver el algoritmo ↓</a>
       </div>
-      <div class="panel machine" :class="{ celebrando: mensaje }">
+      <div class="panel machine" :class="{ celebrando: maquina.mensaje }">
         <div class="machine-head"><span>CLICS</span><span>META {{ meta }}</span></div>
-        <output class="count" aria-label="Clics">{{ String(clics).padStart(2, '0') }}</output>
-        <progress :value="clics" :max="meta" aria-label="Progreso hacia la meta" />
+        <output class="count" aria-label="Clics">{{ String(maquina.clics).padStart(2, '0') }}</output>
+        <progress :value="maquina.clics" :max="meta" aria-label="Progreso hacia la meta" />
         <div class="actions">
-          <button class="primary" :disabled="clics >= meta" @pointerdown="anticiparAudio" @click="registrarClic">+ Clic</button>
-          <button @click="clics = 0">Reiniciar</button>
+          <button class="primary" :disabled="maquina.clics >= meta" @pointerdown="anticiparAudio" @click="alHacerClic">+ Clic</button>
+          <button @click="maquina = { clics: 0, mensaje: '' }">Reiniciar</button>
           <button :aria-pressed="silenciado" @click="silenciado = !silenciado">Silenciar</button>
         </div>
-        <p class="result" aria-live="polite">{{ mensaje }}</p>
+        <p class="result" aria-live="polite">{{ maquina.mensaje }}</p>
       </div>
-      <div v-if="mensaje" class="confeti" aria-hidden="true">
+      <div v-if="maquina.mensaje" class="confeti" aria-hidden="true">
         <span v-for="(papel, indice) in papelitos" :key="indice" :style="papel" />
       </div>
     </section>
@@ -203,7 +202,7 @@ const glosario = [
     <section id="codigo">
       <h2>Revela el código</h2>
       <details class="panel reveal">
-        <summary>Mostrar la regla de celebración</summary>
+        <summary>Mostrar el algoritmo de la máquina</summary>
         <pre><code><span v-for="({ texto, estilo }, indice) in partesCodigo" :key="indice" :class="estilo">{{ texto }}</span></code></pre>
       </details>
     </section>
@@ -365,7 +364,7 @@ button:disabled{opacity:.65;cursor:default}
 dt{font-weight:800}dd{margin:.35rem 0 0;color:var(--muted)}
 summary{cursor:pointer;font-weight:800}
 #codigo h2,.reveal summary{text-align:center}
-.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none;font-size:clamp(1rem,2.35vw,30px);line-height:1.38}
+.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none;font-size:clamp(1rem,min(2.35vw,3.15dvh),30px);line-height:1.38}
 .reveal code .palabra{color:#ff9a73;font-weight:800}
 .reveal code .funcion{color:#ffd184;font-style:italic;font-weight:700}
 .reveal code .cadena{color:#b7e3ad;font-style:italic}

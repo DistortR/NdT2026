@@ -1,8 +1,13 @@
 import { expect, test } from 'bun:test'
-import { meta, celebrar, comprobar } from '../app/celebracion.js'
+import { meta, celebrar, registrarClic } from '../app/celebracion.js'
 
-test('celebra exactamente al alcanzar la meta', () => {
-  expect(comprobar(meta - 1)).toBe('')
-  expect(comprobar(meta)).toBe(celebrar())
-  expect(comprobar(meta + 1)).toBe('')
+test('suma un clic y celebra exactamente al alcanzar la meta', () => {
+  let resultado = { clics: 0, mensaje: '' }
+  for (let esperado = 1; esperado <= meta + 1; esperado++) {
+    resultado = registrarClic(resultado.clics)
+    expect(resultado).toEqual({
+      clics: esperado,
+      mensaje: esperado === meta ? celebrar() : ''
+    })
+  }
 })
