@@ -3,3 +3,5 @@ node_modules/
 .output/
 .netlify/
 dist/
+
+/output/pdf/Guion - Noche de Talentos.pdf

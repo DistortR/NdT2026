@@ -4,7 +4,7 @@ export function celebrar() {
   return '¡Se cayó el estadio!'
 }
 
-export function comprobar(aplausos) {
-  if (aplausos === meta) return celebrar()
+export function comprobar(clics) {
+  if (clics === meta) return celebrar()
   return ''
 }

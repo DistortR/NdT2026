@@ -2,6 +2,18 @@
 import codigo from './celebracion.js?raw'
 import { meta, comprobar } from './celebracion.js'
 
+// shortcut: resalta la sintaxis del ejemplo de clase, usa un analizador si se amplía a JavaScript arbitrario.
+const partesCodigo = codigo.trim().split(/(\/\/[^\n]*|'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|\b(?:export|const|function|if|return)\b|\b\d+(?:\.\d+)?\b|\b\w+(?=\()|===)/g)
+  .map((texto, indice) => {
+    if (indice % 2 === 0) return { texto }
+    if (texto.startsWith('//')) return { texto, estilo: 'comentario' }
+    if (texto.startsWith("'") || texto.startsWith('"')) return { texto, estilo: 'cadena' }
+    if (/^\d/.test(texto)) return { texto, estilo: 'numero' }
+    if (/^(export|const|function|if|return)$/.test(texto)) return { texto, estilo: 'palabra' }
+    if (texto === '===') return { texto, estilo: 'operador' }
+    return { texto, estilo: 'funcion' }
+  })
+
 const secciones = [
   ['inicio', 'Máquina'],
   ['algoritmo', 'Algoritmo'],
@@ -9,6 +21,8 @@ const secciones = [
   ['glosario', 'Glosario'],
   ['python', 'Python']
 ]
+const qrFondoClaro = ref(false)
+const urlPublica = 'https://ndt2026.netlify.app'
 const pantalla = ref('inicio')
 const silenciado = ref(false)
 let audio
@@ -21,6 +35,7 @@ function deslizarBloque(evento) {
   if (evento.target.closest('textarea, pre') || matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
   const contenedor = presentacion.value
+  if (getComputedStyle(contenedor).scrollSnapType === 'none') return
   const actual = document.getElementById(pantalla.value)
   if (!actual || actual.offsetHeight > contenedor.clientHeight + 1) return
 
@@ -48,8 +63,8 @@ function actualizarPantalla() {
 onMounted(actualizarPantalla)
 onBeforeUnmount(() => audio?.close().catch(() => {}))
 
-const aplausos = ref(0)
-const mensaje = computed(() => comprobar(aplausos.value))
+const clics = ref(0)
+const mensaje = computed(() => comprobar(clics.value))
 function prepararAudio() {
   if (silenciado.value) return
   audio ??= new AudioContext({ latencyHint: 'interactive' })
@@ -64,8 +79,8 @@ async function anticiparAudio() {
   }
 }
 
-async function aplaudir() {
-  aplausos.value++
+async function registrarClic() {
+  clics.value++
   if (silenciado.value) return
 
   const festejo = Boolean(mensaje.value)
@@ -107,14 +122,14 @@ const papelitos = Array.from({ length: 72 }, (_, i) => ({
 
 const pasos = [
   ['Recibe un clic', '', 'cursor'],
-  ['Suma un aplauso', '+1'],
+  ['Suma un clic', '+1'],
   ['Comprueba la meta', '', 'bandera'],
   ['Celebra al llegar', '✦']
 ]
 const glosario = [
   ['Programación', 'Escribir instrucciones para que una computadora haga algo.'],
   ['Algoritmo', 'Una serie de pasos para resolver un problema.'],
-  ['Variable', 'Un nombre que usamos para guardar un valor, como el número de aplausos.'],
+  ['Variable', 'Un nombre que usamos para guardar un valor, como el número de clics.'],
   ['Condición', 'Una pregunta que el programa responde con verdadero o falso.'],
   ['Función', 'Un grupo de instrucciones que puedes ejecutar llamándolo por su nombre.'],
   ['Ciclo', 'Una forma de repetir instrucciones varias veces.']
@@ -137,17 +152,17 @@ const glosario = [
   <main ref="presentacion" :data-pantalla="pantalla" aria-label="Presentación" tabindex="0" @scroll.passive="actualizarPantalla" @wheel="deslizarBloque">
     <section id="inicio" class="hero" aria-labelledby="titulo">
       <div>
-        <h1 id="titulo">Máquina de <em>aplausos</em></h1>
+        <h1 id="titulo">Máquina de <em>clics</em></h1>
         <p class="pregunta">¿Qué instrucciones le darías a una computadora para que sepa cuándo celebrar?</p>
         <a class="text-link" href="#algoritmo">Ver el algoritmo ↓</a>
       </div>
       <div class="panel machine" :class="{ celebrando: mensaje }">
-        <div class="machine-head"><span>APLAUSOS</span><span>META {{ meta }}</span></div>
-        <output class="count" aria-label="Aplausos">{{ String(aplausos).padStart(2, '0') }}</output>
-        <progress :value="aplausos" :max="meta" aria-label="Progreso hacia la meta" />
+        <div class="machine-head"><span>CLICS</span><span>META {{ meta }}</span></div>
+        <output class="count" aria-label="Clics">{{ String(clics).padStart(2, '0') }}</output>
+        <progress :value="clics" :max="meta" aria-label="Progreso hacia la meta" />
         <div class="actions">
-          <button class="primary" :disabled="aplausos >= meta" @pointerdown="anticiparAudio" @click="aplaudir">+ Aplauso</button>
-          <button @click="aplausos = 0">Reiniciar</button>
+          <button class="primary" :disabled="clics >= meta" @pointerdown="anticiparAudio" @click="registrarClic">+ Clic</button>
+          <button @click="clics = 0">Reiniciar</button>
           <button :aria-pressed="silenciado" @click="silenciado = !silenciado">Silenciar</button>
         </div>
         <p class="result" aria-live="polite">{{ mensaje }}</p>
@@ -170,7 +185,7 @@ const glosario = [
         </ol>
         <div class="panel algorithm-preview" aria-hidden="true">
           <div class="preview-screen" :class="{ activa: pantalla === 'algoritmo' }">
-            <div class="preview-label">APLAUSOS <span>META {{ meta }}</span></div>
+            <div class="preview-label">CLICS <span>META {{ meta }}</span></div>
             <div class="preview-counter" :style="{ '--total': meta + 1 }">
               <div class="preview-digits">
                 <span v-for="numero in meta + 1" :key="numero">
@@ -189,7 +204,7 @@ const glosario = [
       <h2>Revela el código</h2>
       <details class="panel reveal">
         <summary>Mostrar la regla de celebración</summary>
-        <pre><code>{{ codigo.trim() }}</code></pre>
+        <pre><code><span v-for="({ texto, estilo }, indice) in partesCodigo" :key="indice" :class="estilo">{{ texto }}</span></code></pre>
       </details>
     </section>
 
@@ -205,6 +220,16 @@ const glosario = [
 
     <PythonConsole />
   </main>
+
+  <details class="qr-popup" :class="{ 'qr-fondo-claro': qrFondoClaro }">
+    <summary aria-label="Mostrar u ocultar el código QR">
+      <img :src="qrFondoClaro ? '/qr-ndt2026-contraste.png' : '/qr-ndt2026.png'" width="370" height="370" alt="">
+    </summary>
+    <div class="qr-link">
+      <a :href="urlPublica">ndt2026.netlify.app</a>
+      <button type="button" @click="qrFondoClaro = !qrFondoClaro">{{ qrFondoClaro ? 'Fondo naranja' : 'Fondo claro' }}</button>
+    </div>
+  </details>
 </template>
 
 <style>
@@ -222,6 +247,44 @@ nav a:hover,nav a[aria-current="page"]{color:var(--accent)}
 nav a[aria-current="page"]{box-shadow:inset 0 -2px var(--accent)}
 button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent)}
 main{overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;scroll-behavior:smooth;scroll-snap-type:y mandatory}
+.qr-popup{position:fixed;z-index:5;bottom:max(.85rem,env(safe-area-inset-bottom));left:max(.85rem,env(safe-area-inset-left))}
+.qr-popup summary{
+  display:grid;
+  place-items:center;
+  list-style:none;
+  width:3rem;
+  aspect-ratio:1;
+  padding:.35rem;
+  border:1px solid var(--accent);
+  border-radius:.55rem;
+  background:#1b130d;
+  box-shadow:0 .55rem 1.5rem #0009;
+  transform-origin:bottom left;
+  transition:width .58s cubic-bezier(.22,1,.36,1),background-color .42s,border-radius .42s
+}
+.qr-popup summary::-webkit-details-marker{display:none}
+.qr-popup img{display:block;width:100%;height:auto;filter:sepia(1) saturate(5);mix-blend-mode:screen;transition:filter .45s ease}
+.qr-popup[open] summary{
+  width:min(21rem,calc(100vw - 2rem),calc(100dvh - 5rem));
+  background:#8b350c;
+  border-radius:.8rem;
+  animation:qr-genio .58s ease-out both
+}
+.qr-popup.qr-fondo-claro[open] summary{background:#fff0d9}
+.qr-popup[open] img{filter:none;mix-blend-mode:normal}
+.qr-link{position:absolute;left:0;bottom:calc(100% + .45rem);padding:.35rem .65rem;background:var(--panel);color:var(--accent);display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;font-size:.8rem;animation:qr-enlace .38s .18s both}
+.qr-link button{padding:.2rem .4rem}
+@keyframes qr-genio{
+  0%{transform:scaleY(.65)}
+  38%{transform:skewY(-9deg) scaleY(.86)}
+  72%{transform:skewY(2deg)}
+  100%{transform:none}
+}
+@keyframes qr-enlace{from{opacity:0}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+  .qr-popup summary,.qr-popup img{transition:none}
+  .qr-popup[open] summary,.qr-link{animation:none}
+}
 main:focus-visible{outline-offset:-3px}
 @media(prefers-reduced-motion:no-preference){
   main > section > :not(.confeti){transition:opacity .48s ease-out,translate .55s ease-out}
@@ -302,7 +365,12 @@ button:disabled{opacity:.65;cursor:default}
 dt{font-weight:800}dd{margin:.35rem 0 0;color:var(--muted)}
 summary{cursor:pointer;font-weight:800}
 #codigo h2,.reveal summary{text-align:center}
-.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none}
+.reveal pre{width:fit-content;max-width:100%;margin:0 auto;padding-top:1rem;text-align:left;font-variant-ligatures:none;font-size:clamp(1rem,2.35vw,30px);line-height:1.38}
+.reveal code .palabra{color:#ff9a73;font-weight:800}
+.reveal code .funcion{color:#ffd184;font-style:italic;font-weight:700}
+.reveal code .cadena{color:#b7e3ad;font-style:italic}
+.reveal code .numero,.reveal code .operador{color:#ffc0e4;font-weight:700}
+.reveal code .comentario{color:var(--muted);font-style:italic}
 @supports (interpolate-size:allow-keywords){
   .reveal{interpolate-size:allow-keywords}
   .reveal::details-content{
@@ -315,6 +383,11 @@ summary{cursor:pointer;font-weight:800}
 }
 pre{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:760px){main > .hero{grid-template-columns:1fr}.algorithm-layout{grid-template-columns:1fr}.glossary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(hover:none) and (pointer:coarse){
+  main{scroll-behavior:auto;scroll-snap-type:none}
+  main > section{min-height:auto;scroll-snap-align:none}
+  main > section:last-child{padding-bottom:5rem}
+}
 @media(max-width:400px){.glossary{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){main{scroll-behavior:auto}.reveal::details-content{transition:none}.celebrando{animation:none}.confeti{display:none}.activa .preview-digits,.activa .preview-meter span,.activa .preview-burst{animation:none}}
 </style>

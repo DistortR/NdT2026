@@ -1,4 +1,4 @@
-# Máquina de aplausos
+# Máquina de clics
 
 Demo de Nuxt y Bun para la Noche de Talentos.
 
