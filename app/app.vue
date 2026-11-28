@@ -234,6 +234,7 @@ const glosario = [
 <style>
 :root{color-scheme:dark;--bg:#100c09;--panel:#1b130d;--line:#59402d;--ink:#fff0dc;--muted:#d1b69e;--accent:#ff9a4d;--mono:ui-monospace,"Cascadia Mono",monospace}
 *{box-sizing:border-box}
+::selection{background:var(--accent);color:#1a0d03}
 html,body{overflow:clip}
 #__nuxt{position:fixed;inset:0;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:clip}
 body{margin:0;background:radial-gradient(ellipse at 76% 5%,#43200f88,transparent 48rem),linear-gradient(#d4824220 1px,transparent 1px),linear-gradient(90deg,#d4824220 1px,transparent 1px),var(--bg);background-size:auto,44px 44px,44px 44px;color:var(--ink);font:1rem/1.55 var(--mono)}

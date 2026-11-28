@@ -1,7 +1,7 @@
 export const meta = 3
 
 export function celebrar() {
-  return '¡Se cayó el estadio!'
+  return '¡FELICIDADES!, eres un clicker profesional'
 }
 
 export function registrarClic(clics) {
